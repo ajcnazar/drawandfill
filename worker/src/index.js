@@ -32,18 +32,9 @@ export default {
    if(body.length>256)return new Response("Invalid",{status:400,headers});
    const {event,book}=JSON.parse(body);
    if(event!=="visit"&&!(event==="amazon_click"&&["B0HSJCWQ61","B0HSKW3LLR","B0HSQGY3Q5","B0HSR1GF47"].includes(book)))return new Response("Invalid",{status:400,headers});
-   const result=await counter(env,event,Date.now());
+   if(event==="amazon_click")return new Response("OK",{headers});
+   const result=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:"Nueva visita a DrawAndFill\n"+new Date().toLocaleString("es-CO",{timeZone:zone})})});
    return new Response(result.ok?"OK":"Error",{status:result.ok?200:502,headers});
   }catch{return new Response("Error",{status:500,headers});}
- },
- async scheduled(controller,env){
-  const time=controller.scheduledTime;
-  const response=await counter(env,"report",time);
-  if(!response.ok)throw new Error("Counter unavailable");
-  const s=await response.json();
-  const date=new Date(time).toLocaleString("es-CO",{timeZone:zone});
-  const message=["📊 DrawAndFill Analytics",date,"","Visitas totales: "+s.total,"Visitas de hoy: "+s.today,"Visitas última hora: "+s.last,"Clics Amazon hoy: "+s.clicks].join("\n");
-  const sent=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message})});
-  if(!sent.ok)throw new Error("Telegram delivery failed: "+sent.status);
  }
 };
